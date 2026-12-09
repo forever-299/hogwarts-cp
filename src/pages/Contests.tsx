@@ -7,9 +7,10 @@ import { Spinner, ErrorState, EmptyState } from '@/components/States';
 import { Starfield, FloatingCandles } from '@/components/Starfield';
 import type { Contest } from '@/lib/types';
 
-interface ContestRow extends Contest {
+interface ContestRow extends Omit<Contest, 'contest_participants'> {
   source?: string;
   url?: string | null;
+  external_id?: string | null;
   contest_participants?: { count: number }[];
 }
 

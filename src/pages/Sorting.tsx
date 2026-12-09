@@ -25,6 +25,8 @@ export default function Sorting() {
     }
   }, [profile?.house_id, houses, phase]);
 
+  const sortedWithoutHouse = phase === 'sorted' && !assigned && !busy;
+
   const beginCeremony = (e: FormEvent) => {
     e.preventDefault();
     setError('');
@@ -124,6 +126,22 @@ export default function Sorting() {
       <FogLayer />
 
       <div className="relative z-10 w-full max-w-lg text-center py-12">
+        {sortedWithoutHouse ? (
+          <div className="py-24">
+            <Loader2 className="w-6 h-6 animate-spin text-gold-400 mx-auto mb-4" />
+            <p className="text-slate-400 text-sm">Summoning your house banner...</p>
+            <button
+              onClick={() => {
+                setPhase('choosing');
+                setBusy(false);
+              }}
+              className="btn-ghost text-xs mt-4"
+            >
+              Choose a house again
+            </button>
+          </div>
+        ) : (
+          <>
         {phase === 'intro' && (
           <div className="animate-fade-up">
             <h1 className="font-display text-4xl sm:text-5xl font-bold text-shimmer mb-4">
@@ -216,6 +234,8 @@ export default function Sorting() {
               </Link>
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
     </div>
