@@ -1,0 +1,19 @@
+[functions.codeforces-sync]
+verify_jwt = false
+entrypoint = "./functions/codeforces-sync/index.ts"
+
+[functions.judge0-execute]
+verify_jwt = true
+entrypoint = "./functions/judge0-execute/index.ts"
+
+[functions.ai-hint]
+verify_jwt = true
+entrypoint = "./functions/ai-hint/index.ts"
+
+[functions.profile-sync]
+verify_jwt = true
+entrypoint = "./functions/profile-sync/index.ts"
+
+[functions.cf-contests]
+verify_jwt = true
+entrypoint = "./functions/cf-contests/index.ts"

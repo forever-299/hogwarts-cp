@@ -1,0 +1,25 @@
+{
+  "projectId": "73439854",
+  "functions": {
+    "ai-hint": {
+      "hasChanged": false,
+      "hash": "dad5cbe60a2766b39fac1095f6dfcff981341c46e56be30b0b8e94bdbfca19b0"
+    },
+    "codeforces-sync": {
+      "hasChanged": false,
+      "hash": "da969b68ebb1bd17038fd0f040b85e721179e824600828c1942a47e1b4fcde4b"
+    },
+    "judge0-execute": {
+      "hasChanged": false,
+      "hash": "95f78b4baddcf48ce35403258f745d1dd0ab4bf9c9bb06ddbdbe78a1223a5ce0"
+    },
+    "cf-contests": {
+      "hasChanged": false,
+      "hash": "0e93397a8c0256cdeef46dc45b70987e5b341a1b553829dabcf88e7bb1d73e12"
+    },
+    "profile-sync": {
+      "hasChanged": false,
+      "hash": "a9d700e0b4b83745d749bb4172293b9bf6ee1617d5ae06c7b16f04e6b9247134"
+    }
+  }
+}
