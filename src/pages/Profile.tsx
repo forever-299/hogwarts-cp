@@ -6,6 +6,7 @@ import { useUser } from '@/lib/user';
 import { Spinner, ErrorState, EmptyState } from '@/components/States';
 import { Starfield } from '@/components/Starfield';
 import { houseTheme, verdictColor } from '@/lib/houses';
+import SubmissionHeatmap from '@/components/SubmissionHeatmap';
 import type { Achievement, Profile, Submission } from '@/lib/types';
 
 type ProfileRow = Omit<Profile, 'houses'> & { houses?: { name: string } | null };
@@ -332,6 +333,10 @@ export default function Profile() {
             ))}
           </div>
         )}
+
+        <div className="card p-6 mb-8">
+          <SubmissionHeatmap userId={person.id} weeks={26} title="Submission activity" />
+        </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
           <div className="card p-6">

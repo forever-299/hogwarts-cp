@@ -2,8 +2,27 @@
 // Fetches and caches third-party competitive programming stats for the caller:
 //   provider=codeforces, handle=<handle>  -> rating, max rating, rank, solved counts
 //   provider=leetcode,   handle=<handle>  -> total solved by difficulty (public GraphQL)
+// Each response also includes an `activity` map ({ unixDayStartSeconds: count })
+// covering the last ~366 days, used to build the submission heatmap.
 // Results are stored in public.external_profiles (service role, bypasses RLS for write).
 // The caller must be an authenticated user; their profile row is found by auth_user_id.
+
+const ACTIVITY_WINDOW_DAYS = 366;
+
+function dayStartSeconds(unixSeconds: number): number {
+  return Math.floor(unixSeconds / 86400) * 86400;
+}
+
+function activityMap(): { map: Record<string, number>; cutoff: number } {
+  const cutoff = dayStartSeconds(Math.floor(Date.now() / 1000)) - ACTIVITY_WINDOW_DAYS * 86400;
+  return { map: {}, cutoff };
+}
+
+function bump(activity: { map: Record<string, number>; cutoff: number }, unixSeconds: number) {
+  const day = dayStartSeconds(unixSeconds);
+  if (day < activity.cutoff) return;
+  activity.map[String(day)] = (activity.map[String(day)] ?? 0) + 1;
+}
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -39,6 +58,7 @@ async function fetchCodeforces(handle: string) {
 
   let solvedUnique = 0;
   let totalSubs = 0;
+  const activity = activityMap();
   if (subsRes.ok) {
     const subs = await subsRes.json();
     if (subs.status === "OK" && Array.isArray(subs.result)) {
@@ -46,6 +66,9 @@ async function fetchCodeforces(handle: string) {
       const ok = new Set<string>();
       for (const s of subs.result) {
         if (s.verdict === "OK" && s.problem?.name) ok.add(s.problem.name);
+        if (typeof s.creationTimeSeconds === "number") {
+          bump(activity, s.creationTimeSeconds);
+        }
       }
       solvedUnique = ok.size;
     }
@@ -61,39 +84,76 @@ async function fetchCodeforces(handle: string) {
     solvedUnique,
     totalSubmissions: totalSubs,
     titlePhoto: u.titlePhoto ?? null,
+    activity: activity.map,
   };
 }
 
 async function fetchLeetCode(handle: string) {
-  const res = await fetch("https://leetcode.com/api/user_profile/", {
+  const res = await fetch("https://leetcode.com/graphql/", {
     method: "POST",
     headers: { "Content-Type": "application/json", Referer: "https://leetcode.com" },
     body: JSON.stringify({
-      query: `query userPublicProfile($username: String!) {
+      query: `query userPublicProfile($username: String!, $y1: Int, $y2: Int) {
         allQuestionsCount { difficulty count }
         matchedUser(username: $username) {
           submitStats: submitStatsGlobal {
             acSubmissionNum { difficulty count }
           }
+          current: userCalendar(year: $y1) {
+            submissionCalendar
+          }
+          previous: userCalendar(year: $y2) {
+            submissionCalendar
+          }
         }
       }`,
-      variables: { username: handle },
+      variables: {
+        username: handle,
+        y1: new Date().getUTCFullYear(),
+        y2: new Date().getUTCFullYear() - 1,
+      },
     }),
     signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) throw new Error(`LeetCode returned ${res.status}`);
   const body = await res.json();
+  if (body?.errors?.length) {
+    throw new Error(body.errors[0]?.message ?? "LeetCode request failed");
+  }
   const matched = body?.data?.matchedUser;
   if (!matched) throw new Error("LeetCode user not found");
   const ac = matched.submitStats?.acSubmissionNum ?? [];
   const out: Record<string, number> = {};
   for (const d of ac) out[d.difficulty.toLowerCase()] = d.count;
+
+  // submissionCalendar is a JSON string mapping unix day-start -> submission count.
+  const activity = activityMap();
+  const calendars = [
+    matched.current?.submissionCalendar,
+    matched.previous?.submissionCalendar,
+  ];
+  for (const cal of calendars) {
+    try {
+      const parsed = JSON.parse(cal ?? "{}") as Record<string, number>;
+      for (const [day, count] of Object.entries(parsed)) {
+        const sec = Number(day);
+        if (Number.isFinite(sec)) {
+          const key = String(dayStartSeconds(sec));
+          if (sec >= activity.cutoff) activity.map[key] = (activity.map[key] ?? 0) + Number(count ?? 0);
+        }
+      }
+    } catch {
+      // Calendar is optional; stats still sync without it.
+    }
+  }
+
   return {
     handle,
     easy: out.easy ?? 0,
     medium: out.medium ?? 0,
     hard: out.hard ?? 0,
     total: (out.easy ?? 0) + (out.medium ?? 0) + (out.hard ?? 0),
+    activity: activity.map,
   };
 }
 

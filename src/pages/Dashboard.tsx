@@ -28,6 +28,7 @@ import { useUser } from '@/lib/user';
 import { houseTheme, verdictColor } from '@/lib/houses';
 import { Spinner, EmptyState } from '@/components/States';
 import { Starfield } from '@/components/Starfield';
+import SubmissionHeatmap from '@/components/SubmissionHeatmap';
 import type { Battle, Contest, Problem, Submission } from '@/lib/types';
 
 export default function Dashboard() {
@@ -178,12 +179,22 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="grid lg:grid-cols-3 gap-6">
-              <div className="card p-6 lg:col-span-2">
-                <h2 className="font-serif text-xl font-semibold text-gold-300 mb-1">
-                  Points this week
-                </h2>
-                <p className="text-xs text-slate-500 mb-6">Points earned per day, last 7 days</p>
+            <div className="card p-6">
+              <h2 className="font-serif text-xl font-semibold text-gold-300 mb-1">
+                Submission activity
+              </h2>
+              <p className="text-xs text-slate-500 mb-4">
+                Last 26 weeks across the academy, Codeforces and LeetCode
+              </p>
+              <SubmissionHeatmap weeks={26} />
+            </div>
+
+          <div className="grid lg:grid-cols-3 gap-6">
+            <div className="card p-6 lg:col-span-2">
+              <h2 className="font-serif text-xl font-semibold text-gold-300 mb-1">
+                Points this week
+              </h2>
+              <p className="text-xs text-slate-500 mb-6">Points earned per day, last 7 days</p>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={weekly}>
