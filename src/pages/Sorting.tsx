@@ -18,12 +18,16 @@ export default function Sorting() {
   const [busy, setBusy] = useState(false);
 
   // Not signed in at all -> go sign in. Signed in with a sorted profile -> show result.
+  // Only switch to the result screen once the house is actually resolvable; otherwise
+  // the page would render the sorted phase with no house and show a blank screen.
   useEffect(() => {
-    if (profile?.house_id && phase !== 'sorted') {
-      setAssigned(houses.find((h) => h.id === profile.house_id) ?? null);
-      setPhase('sorted');
-    }
-  }, [profile?.house_id, houses, phase]);
+    if (!profile?.house_id || phase === 'sorted') return;
+    const joined = profile.houses && profile.houses.id === profile.house_id ? profile.houses : null;
+    const house = houses.find((h) => h.id === profile.house_id) ?? joined;
+    if (!house) return; // house list not loaded yet — keep waiting
+    setAssigned(house);
+    setPhase('sorted');
+  }, [profile, houses, phase]);
 
   const sortedWithoutHouse = phase === 'sorted' && !assigned && !busy;
 
